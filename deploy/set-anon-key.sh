@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Añade SUPABASE_ANON_KEY al Secret "hackathon-env" SIN pasar la clave por el chat ni por Git.
-# Ejecutar EN server-home (usa el kubeconfig limitado al namespace hackathon):
+# Ejecutar EN el servidor (usa el kubeconfig limitado al namespace hackathon):
 #     bash ~/hackathon/set-anon-key.sh
 # Pide la clave en un prompt oculto, comprueba que pertenece al proyecto de SUPABASE_URL y solo
 # entonces la guarda. Los demás valores del Secret (URL y service role) no se tocan.

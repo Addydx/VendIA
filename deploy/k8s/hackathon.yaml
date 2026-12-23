@@ -1,6 +1,6 @@
-# Corte de caja · namespace exclusivo "hackathon". No toca otros namespaces (AlePay, addydx).
-# Aplicar:  export WEB_TAG=sha-<commit> VISION_TAG=sha-<commit>;
-#           envsubst '$WEB_TAG $VISION_TAG' < deploy/k8s/hackathon.yaml | kubectl apply -f -
+# Corte de caja · namespace exclusivo "hackathon". No toca otros namespaces.
+# Aplicar:  export WEB_TAG=sha-<commit> VISION_TAG=sha-<commit> MODELS_DIR=<ruta absoluta de los modelos>;
+#           envsubst '$WEB_TAG $VISION_TAG $MODELS_DIR' < deploy/k8s/hackathon.yaml | kubectl apply -f -
 # El namespace lo crea deploy/admin-setup.sh. Requiere antes (ver deploy/README.md): Secret "hackathon-env" y Secret "ghcr-pull" en el namespace.
 # Python: solo recibe tráfico de Next.js. Modelo en solo lectura desde el host.
 apiVersion: apps/v1
@@ -40,7 +40,7 @@ spec:
             - { name: tmp, mountPath: /tmp }
       volumes:
         - name: models
-          hostPath: { path: /home/addyx/hackathon/models, type: Directory }
+          hostPath: { path: ${MODELS_DIR}, type: Directory }
         - name: tmp
           emptyDir: {}
 ---

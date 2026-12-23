@@ -1,6 +1,8 @@
-# Despliegue en server-home (K3s)
+# Despliegue en K3s
 
-Namespace exclusivo: `hackathon`. No toca `alepay` ni `addydx`.
+Namespace exclusivo: `hackathon`. No toca otros namespaces.
+
+Desde tu equipo, define `DEPLOY_HOST` con el alias SSH del servidor antes de usar los scripts.
 
 ```
 Cloudflare Access ──► Cloudflare Tunnel ──► Traefik ──► web (Next.js :3000) ──► vision (FastAPI :8000)
@@ -11,13 +13,13 @@ Solo `web` tiene Ingress. `vision` es un Service interno y una NetworkPolicy sol
 
 - Imágenes (GHCR, `linux/amd64`): `ghcr.io/addydx/nvidia-hackathon-web` y `ghcr.io/addydx/nvidia-hackathon-vision`, etiquetadas `sha-<commit completo>`.
   Las publica `.github/workflows/images.yml` en cada push a `main` (o a mano con *Run workflow*).
-- Pesos del modelo: **no** van en Git ni en la imagen. Viven en `server-home:~/hackathon/models/` y se montan en solo lectura en `/models` del pod `vision`.
+- Pesos del modelo: **no** van en Git ni en la imagen. Viven en `~/hackathon/models/` del servidor y se montan en solo lectura en `/models` del pod `vision`.
 - Claves: Secret `hackathon-env` (Supabase) y Secret `ghcr-pull`. Nunca en Git.
 
 ## 1. Preparación (una vez, requiere admin de K3s)
 
 ```bash
-# en server-home, con un usuario que haga sudo
+# en el servidor, con un usuario que haga sudo
 sudo bash ~/hackathon/admin-setup.sh
 ```
 
@@ -59,7 +61,7 @@ Código: `src/lib/cobros`, rutas `/api/cobros`, `/api/stripe/webhook` y `/api/st
 1. **Migración** `supabase/migrations/20261125000000_cobros.sql` (aditiva: tablas `payments`, `stripe_events`, `stripe_accounts`
    y la función `apply_payment_status`). Se aplica **antes** de desplegar la imagen; no afecta a la versión anterior de la app.
    Recuperación: `supabase/rollback/20261125000000_cobros_down.sql` (borra los registros de cobros).
-2. **Claves en el Secret** (nunca por chat ni Git): `bash ~/hackathon/set-stripe-keys.sh` en server-home. Pide en prompts ocultos la clave
+2. **Claves en el Secret** (nunca por chat ni Git): `bash ~/hackathon/set-stripe-keys.sh` en el servidor. Pide en prompts ocultos la clave
    `sk_live_…`/`rk_live_…` (restringida: *Checkout Sessions = Write*; más *Webhook Endpoints = Write* si dejas que el script cree el webhook),
    los correos autorizados (`STRIPE_OWNER_EMAILS`, **obligatorio**: sin él nadie cobra) y crea el webhook guardando su secreto directamente
    en el Secret. Luego `rollout restart deploy/web`.
@@ -90,8 +92,9 @@ Código: `src/lib/cobros`, rutas `/api/cobros`, `/api/stripe/webhook` y `/api/st
 ```bash
 export WEB_TAG=sha-<commit completo publicado por el workflow>
 export VISION_TAG=sha-<commit completo>      # solo cambia si cambió vision/
+export MODELS_DIR="$HOME/hackathon/models"
 export KUBECONFIG=~/.kube/hackathon.kubeconfig
-envsubst '$WEB_TAG $VISION_TAG' < deploy/k8s/hackathon.yaml | k3s kubectl apply -f -
+envsubst '$WEB_TAG $VISION_TAG $MODELS_DIR' < deploy/k8s/hackathon.yaml | k3s kubectl apply -f -
 k3s kubectl -n hackathon rollout status deploy/vision deploy/web
 ```
 
@@ -110,7 +113,7 @@ se hacen juntos. Con la imagen ya en el nodo, la ventana dura unos 20 segundos.
 ```bash
 # 0. Con antelación (no cambia nada en producción):
 deploy/prepull.sh sha-<commit>                  # descarga la imagen en el nodo
-ssh server-home 'bash ~/hackathon/set-anon-key.sh'   # clave anon en el Secret (prompt oculto)
+ssh "$DEPLOY_HOST" 'bash ~/hackathon/set-anon-key.sh'   # clave anon en el Secret (prompt oculto)
 # 1. Ventana: aplicar la migración (SQL Editor de Supabase / Codex)  ->  inmediatamente:
 deploy/cutover.sh sha-<commit>                  # actualiza Next.js, espera el rollout, pruebas de humo
 ```
@@ -143,8 +146,8 @@ Se puede volver a migrar después sin pérdida.
 El pod lee `/models/monedad.onnx`, que en el servidor es un enlace simbólico a un archivo versionado.
 
 ```bash
-scp vision/models/monedad.onnx server-home:hackathon/models/monedad-v2.onnx
-ssh server-home 'cd ~/hackathon/models && sha256sum monedad-v2.onnx && ln -sfn monedad-v2.onnx monedad.onnx'
+scp vision/models/monedad.onnx "$DEPLOY_HOST":hackathon/models/monedad-v2.onnx
+ssh "$DEPLOY_HOST" 'cd ~/hackathon/models && sha256sum monedad-v2.onnx && ln -sfn monedad-v2.onnx monedad.onnx'
 k3s kubectl -n hackathon rollout restart deploy/vision
 # verificar: /salud debe devolver modelo_cargado: true (si no, el motivo está en "error")
 ```

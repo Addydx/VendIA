@@ -6,9 +6,10 @@
 #   2. Luego este script devuelve la imagen. Hacerlo en este orden evita que la versión vieja
 #      arranque contra funciones que no existen.
 set -euo pipefail
+: "${DEPLOY_HOST:?Define DEPLOY_HOST con el alias SSH de tu servidor}"
 IMG=${1:-$(cat "$(dirname "$0")/../.cutover-previous-image")}
 K='KUBECONFIG=~/.kube/hackathon.kubeconfig k3s kubectl -n hackathon'
 echo "Volviendo a $IMG"
-ssh server-home "$K set image deploy/web web=$IMG" 2>&1 | grep -v level=warning
-ssh server-home "$K rollout status deploy/web --timeout=180s" 2>&1 | grep -v level=warning
+ssh "$DEPLOY_HOST" "$K set image deploy/web web=$IMG" 2>&1 | grep -v level=warning
+ssh "$DEPLOY_HOST" "$K rollout status deploy/web --timeout=180s" 2>&1 | grep -v level=warning
 curl -s -m25 -o /dev/null -w "/ -> %{http_code}\n" "${HOST:-https://nvidia.addydx.com}/"

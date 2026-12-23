@@ -58,9 +58,9 @@ grep -o "https://[a-z0-9-]*\.trycloudflare\.com" cf.log | head -1
 
 Con esa URL, define en el servidor de la web `CIERRE_CHAT_URL=https://<túnel>/v1/chat/completions` y `CIERRE_CHAT_KEY=<clave>`. **El túnel es temporal** (ver `04_arquitectura.md`): cambia en cada arranque.
 
-## Producción (K3s en server-home)
+## Producción (K3s)
 
-La web y la visión se publican como imágenes con GitHub Actions al hacer push a `main` (`.github/workflows/images.yml`). Despliegue (en server-home):
+La web y la visión se publican como imágenes con GitHub Actions al hacer push a `main` (`.github/workflows/images.yml`). Despliegue (en el servidor):
 
 ```bash
 export KUBECONFIG=~/.kube/hackathon.kubeconfig
