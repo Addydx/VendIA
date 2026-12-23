@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Crea los Secrets del namespace "hackathon" pidiendo los valores por teclado (sin eco),
 # para que las claves no queden en Git ni en el historial del shell.
-# Ejecutar EN server-home con acceso a K3s:  sudo bash deploy/create-secrets.sh
+# Ejecutar EN el servidor con acceso a K3s:  sudo bash deploy/create-secrets.sh
 set -euo pipefail
 K="k3s kubectl -n hackathon"
 k3s kubectl get ns hackathon >/dev/null 2>&1 || k3s kubectl create namespace hackathon

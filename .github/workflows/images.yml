@@ -1,6 +1,6 @@
 name: images
 # Publica las imágenes en GHCR con el SHA del commit. Usa el GITHUB_TOKEN del propio
-# workflow (no hace falta un token personal). Compila para linux/amd64 (server-home).
+# workflow (no hace falta un token personal). Compila para linux/amd64 (servidor).
 on:
   push:
     branches: [main]

@@ -10,20 +10,21 @@
 #   4. Pruebas de humo contra el dominio.
 # Si algo falla: deploy/rollback.sh (ver README).
 set -euo pipefail
+: "${DEPLOY_HOST:?Define DEPLOY_HOST con el alias SSH de tu servidor}"
 WEB_TAG=${1:?uso: deploy/cutover.sh sha-<commit>}
 K='KUBECONFIG=~/.kube/hackathon.kubeconfig k3s kubectl -n hackathon'
 HOST=${HOST:-https://nvidia.addydx.com}
 
 echo "[1/4] Comprobaciones previas"
-ssh server-home "$K get secret hackathon-env -o jsonpath='{.data.SUPABASE_ANON_KEY}'" 2>/dev/null | grep -q . \
-  || { echo "Falta SUPABASE_ANON_KEY en el Secret (bash ~/hackathon/set-anon-key.sh en server-home)." >&2; exit 1; }
-prev=$(ssh server-home "$K get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'" 2>/dev/null)
+ssh "$DEPLOY_HOST" "$K get secret hackathon-env -o jsonpath='{.data.SUPABASE_ANON_KEY}'" 2>/dev/null | grep -q . \
+  || { echo "Falta SUPABASE_ANON_KEY en el Secret (bash ~/hackathon/set-anon-key.sh en el servidor)." >&2; exit 1; }
+prev=$(ssh "$DEPLOY_HOST" "$K get deploy web -o jsonpath='{.spec.template.spec.containers[0].image}'" 2>/dev/null)
 echo "      imagen actual: $prev  ->  nueva: ghcr.io/addydx/nvidia-hackathon-web:$WEB_TAG"
 echo "$prev" > .cutover-previous-image
 
 echo "[3/4] Actualizando Next.js (la migración debe estar aplicada ya)"
-ssh server-home "$K set image deploy/web web=ghcr.io/addydx/nvidia-hackathon-web:$WEB_TAG && $K set env deploy/web APP_URL=$HOST" 2>&1 | grep -v level=warning
-ssh server-home "$K rollout status deploy/web --timeout=180s" 2>&1 | grep -v level=warning
+ssh "$DEPLOY_HOST" "$K set image deploy/web web=ghcr.io/addydx/nvidia-hackathon-web:$WEB_TAG && $K set env deploy/web APP_URL=$HOST" 2>&1 | grep -v level=warning
+ssh "$DEPLOY_HOST" "$K rollout status deploy/web --timeout=180s" 2>&1 | grep -v level=warning
 
 echo "[4/4] Pruebas de humo"
 for p in /acceso /registro /recuperar; do curl -s -m25 -o /dev/null -w "      $p -> %{http_code}\n" "$HOST$p"; done

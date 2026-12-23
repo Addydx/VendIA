@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Guarda las claves de Stripe en el Secret "hackathon-env" SIN pasarlas por el chat ni por Git.
-# Ejecutar EN server-home (usa el kubeconfig limitado al namespace hackathon):
+# Ejecutar EN el servidor (usa el kubeconfig limitado al namespace hackathon):
 #     bash ~/hackathon/set-stripe-keys.sh
 # Todo se pide en prompts ocultos. La clave se comprueba contra Stripe antes de guardarla y NUNCA se imprime.
 # Opcionalmente crea el webhook en tu cuenta de Stripe y guarda su secreto directamente en el Secret

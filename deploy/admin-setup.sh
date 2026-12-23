@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Habilita el namespace "hackathon" en K3s con permisos mínimos para el despliegue.
-# Ejecutar UNA VEZ en server-home, con un usuario que pueda hacer sudo:
+# Ejecutar UNA VEZ en el servidor, con un usuario que pueda hacer sudo:
 #     sudo bash ~/hackathon/admin-setup.sh
 #
-# Hace solo esto (no toca "alepay", "addydx" ni ningún otro namespace):
+# Hace solo esto (no toca ningún otro namespace):
 #   1. Crea el namespace "hackathon".
 #   2. Crea el ServiceAccount "deployer" con un Role LIMITADO a ese namespace
 #      (deployments, services, ingresses, networkpolicies, pods, secrets, configmaps).
-#   3. Escribe /home/addyx/.kube/hackathon.kubeconfig (modo 600, dueño addyx) con el token
+#   3. Escribe ~/.kube/hackathon.kubeconfig (modo 600, dueño: quien ejecuta sudo) con el token
 #      de ese ServiceAccount: solo sirve dentro del namespace "hackathon".
 #   4. Pide por teclado (sin eco) un token de GitHub con permiso read:packages y crea
 #      el Secret "ghcr-pull" para descargar las imágenes privadas. Enter vacío = omitir.
 set -euo pipefail
 
 NS=hackathon
-OWNER=addyx
+OWNER=${SUDO_USER:?Ejecuta este script con sudo desde el usuario que despliega}
 OWNER_HOME=$(getent passwd "$OWNER" | cut -d: -f6)
 K="k3s kubectl"
 
